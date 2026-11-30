@@ -36,7 +36,9 @@ Qualquer pessoa do grupo pode usar `/som`; há um limite de 6 pedidos por pessoa
 
 ### Hospedar na nuvem (sem depender do PC)
 
-Siga o guia [**Deploy no Railway**](docs/DEPLOY-RAILWAY.md): o bot roda 24 h, com o QR numa página protegida por senha.
+- [**Oracle Cloud (grátis)**](docs/DEPLOY-ORACLE.md): máquina Always Free + um comando que instala tudo e deixa o bot como serviço.
+  O mesmo script ([`scripts/instalar-servidor.sh`](scripts/instalar-servidor.sh)) serve para qualquer VPS Ubuntu/Debian.
+- [**Railway (pago, ~US$ 5/mês)**](docs/DEPLOY-RAILWAY.md): deploy direto do GitHub, com o QR numa página protegida por senha.
 
 ### Deixar ligado sempre (Windows)
 
