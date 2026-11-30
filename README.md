@@ -34,6 +34,10 @@ bot:              ⏳ … 🔊 [figurinha com som]
 O bot precisa ficar ligado (computador ou servidor rodando `npm start`) para responder.
 Qualquer pessoa do grupo pode usar `/som`; há um limite de 6 pedidos por pessoa e 30 por grupo a cada 5 minutos.
 
+### Hospedar na nuvem (sem depender do PC)
+
+Siga o guia [**Deploy no Railway**](docs/DEPLOY-RAILWAY.md): o bot roda 24 h, com o QR numa página protegida por senha.
+
 ### Deixar ligado sempre (Windows)
 
 Depois de escanear o QR uma vez, instale a tarefa que liga o bot quando você entra no Windows e o religa se ele cair:
@@ -129,7 +133,7 @@ Com Docker:
 
 ```powershell
 docker build -t barulhinho .
-docker run -it -v barulhinho-dados:/app/dados barulhinho node src/main.ts --sem-site
+docker run -it -v barulhinho-dados:/app/dados barulhinho
 ```
 
 ## Comandos do bot

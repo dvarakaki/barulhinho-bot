@@ -5,8 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY src ./src
 COPY public ./public
+# A sessão do WhatsApp fica em /app/dados: monte um volume aí (Railway: Volume em /app/dados;
+# Docker: -v barulhinho-dados:/app/dados), senão o QR precisa ser escaneado a cada reinício.
 ENV NODE_ENV=production PORT=3000 AUTH_DIR=/app/dados/whatsapp-auth
-# A sessão do WhatsApp precisa sobreviver a reinícios: monte um volume aqui.
-VOLUME ["/app/dados"]
 EXPOSE 3000
-CMD ["node", "src/main.ts"]
+# Só o bot. Com ADMIN_TOKEN definido, abre também /admin (QR) e /health.
+CMD ["node", "src/main.ts", "--sem-site"]
