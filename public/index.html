@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barulhinho · vídeo → figurinha com som</title>
+  <meta name="description" content="Suba um vídeo e transforme em figurinha animada com som para o WhatsApp.">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">🔊</span> Barulhinho</div>
+    <span id="bot-status" class="pill" hidden></span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Seu vídeo vira <em>figurinha com som</em> no WhatsApp</h1>
+      <p>Escolha o vídeo, marque o trecho e pronto. Até <span data-max-seconds>30</span>&nbsp;s de som.</p>
+    </section>
+
+    <!-- 1. Escolher o vídeo -->
+    <section id="step-pick" class="card">
+      <label id="drop" class="drop" for="file">
+        <input id="file" type="file" accept="video/*,image/gif" hidden>
+        <span class="drop-icon" aria-hidden="true">🎬</span>
+        <strong>Escolha um vídeo</strong>
+        <span class="muted">ou arraste aqui · MP4, MOV, WebM ou GIF · até <span data-max-mb>64</span> MB</span>
+      </label>
+    </section>
+
+    <!-- 2. Ajustar o trecho -->
+    <section id="step-edit" class="card" hidden>
+      <div class="editor">
+        <div class="preview-wrap">
+          <div id="frame" class="frame fit-cortar">
+            <video id="video" playsinline preload="metadata"></video>
+          </div>
+          <button id="play" class="btn ghost" type="button">▶ Ouvir o trecho</button>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <div class="field-head"><label for="start">Começa em</label><output id="start-out">0:00.0</output></div>
+            <input id="start" type="range" min="0" max="0" step="0.1" value="0">
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="seconds">Duração</label><output id="seconds-out">10,0 s</output></div>
+            <input id="seconds" type="range" min="1" max="30" step="0.5" value="10">
+            <p class="hint">Até 10 s a figurinha fica mais nítida. Mais longa perde qualidade para caber no limite do WhatsApp.</p>
+          </div>
+          <fieldset class="field">
+            <legend>Enquadramento</legend>
+            <div class="segmented">
+              <label><input type="radio" name="fit" value="cortar" checked><span>Preencher</span></label>
+              <label><input type="radio" name="fit" value="inteiro"><span>Inteiro</span></label>
+            </div>
+          </fieldset>
+
+          <div class="actions">
+            <button id="create" class="btn primary" type="button">Criar figurinha</button>
+            <button id="change" class="btn ghost" type="button">Trocar vídeo</button>
+          </div>
+          <p id="edit-error" class="error" role="alert" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Processando -->
+    <section id="step-wait" class="card center" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p><strong>Criando sua figurinha…</strong></p>
+      <p class="muted">Leva uns 5 a 15 segundos.</p>
+    </section>
+
+    <!-- 4. Pronto -->
+    <section id="step-done" class="card" hidden>
+      <div class="result">
+        <button id="sticker-play" class="sticker" type="button" title="Tocar figurinha">
+          <img id="sticker" alt="Prévia da figurinha animada">
+          <span class="sticker-badge" id="sound-badge">🔊</span>
+        </button>
+        <audio id="sticker-audio" preload="auto"></audio>
+
+        <div class="result-side">
+          <h2>Pronto! 🎉</h2>
+          <p id="result-note" class="muted"></p>
+
+          <form id="send-form" class="send" hidden>
+            <label for="phone">Receber no WhatsApp</label>
+            <div class="send-row">
+              <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="5511999998888" required>
+              <button class="btn primary" type="submit">Enviar</button>
+            </div>
+            <p class="hint">DDI + DDD + número. A figurinha chega com som, pronta para favoritar e usar.</p>
+            <p id="send-msg" class="hint" role="status"></p>
+          </form>
+
+          <div class="downloads">
+            <a id="dl-mp4" class="btn ghost" download>⬇ Vídeo .mp4</a>
+            <a id="dl-webp" class="btn ghost" download>⬇ Figurinha .webp</a>
+            <a id="dl-ogg" class="btn ghost" download>⬇ Som .ogg</a>
+          </div>
+          <details class="tip">
+            <summary>Como usar sem o bot?</summary>
+            <p>No Android com a função liberada: salve o <b>.mp4</b> na galeria → WhatsApp → figurinhas → <b>Criar</b> → escolha o vídeo.
+              Um arquivo sozinho não vira figurinha com som; por isso o envio pelo bot é o jeito mais garantido.</p>
+          </details>
+          <button id="again" class="btn ghost" type="button">Fazer outra</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bot-card card">
+      <h2>Também funciona no grupo</h2>
+      <p>Adicione o número do bot no grupo, mande o vídeo com a legenda <code>/som</code> (ou responda a um vídeo com <code>/som</code>) e ele devolve a figurinha com som.</p>
+      <ul class="cmds">
+        <li><code>/som</code> vídeo inteiro (até 10 s)</li>
+        <li><code>/som 0:05</code> começa em 0:05</li>
+        <li><code>/som 0:05-0:12</code> só esse trecho</li>
+        <li><code>/fig</code> figurinha sem som</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot muted">
+    Conversão feita no servidor com FFmpeg; os vídeos são apagados logo depois e as figurinhas expiram em 30 minutos.
+  </footer>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
