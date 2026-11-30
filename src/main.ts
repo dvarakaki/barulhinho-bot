@@ -3,9 +3,12 @@
  *   - o site (upload de vídeo → figurinha com som, download e envio para um número);
  *   - o bot (/som no grupo ou no privado).
  *
- *   npm start               site + bot
- *   npm start -- --sem-bot  só o site (sem WhatsApp: apenas downloads)
- *   npm start -- --sem-site só o bot
+ *   node src/main.ts              site + bot        (npm run site)
+ *   node src/main.ts --sem-site   só o bot          (npm start)
+ *   node src/main.ts --sem-bot    só o site, sem WhatsApp
+ *
+ * Só o bot + ADMIN_TOKEN definido: sobe uma página mínima (/admin com o QR e /health), útil num
+ * servidor como o Railway, onde não dá para ver o QR no terminal.
  */
 import { config } from './config.ts';
 import { checkTools } from './core/ffmpeg.ts';
@@ -37,6 +40,10 @@ if (withSite) {
   createWebServer(whatsapp, queue).listen(config.port, () => {
     console.log(`[site] http://localhost:${config.port}`);
     if (whatsapp) console.log(`[site] conexão do bot: http://localhost:${config.port}/admin${config.adminToken ? '?token=…' : ''}`);
+  });
+} else if (whatsapp && config.adminToken) {
+  createWebServer(whatsapp, queue, { publicSite: false }).listen(config.port, () => {
+    console.log(`[admin] página do QR na porta ${config.port}: /admin?token=…`);
   });
 }
 

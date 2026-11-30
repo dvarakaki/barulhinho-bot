@@ -58,10 +58,28 @@ function getSticker(req: Request, res: Response): Stored | undefined {
   return item;
 }
 
-export function createWebServer(whatsapp: WhatsAppConnection | undefined, queue: WorkQueue) {
+export type WebServerOptions = {
+  /**
+   * false = só /admin (QR) e /health, sem o site público. Usado quando o bot roda sozinho num servidor
+   * (ex.: Railway) e só precisa de uma página para escanear o QR.
+   */
+  publicSite?: boolean;
+};
+
+export function createWebServer(whatsapp: WhatsAppConnection | undefined, queue: WorkQueue, options: WebServerOptions = {}) {
+  const publicSite = options.publicSite ?? true;
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
+
+  app.get('/health', (_req, res) => { res.json({ ok: true, whatsapp: whatsapp?.status ?? 'desligado' }); });
+  if (!publicSite) {
+    app.use((req, res, next) => {
+      if (req.path === '/admin' || req.path === '/style.css') next();
+      else res.status(404).type('text').send('Barulhinho: abra /admin?token=... para conectar o bot.');
+    });
+  }
+
   app.use(express.json({ limit: '10kb' }));
   app.use(express.static(join(import.meta.dirname, '../../public'), { extensions: ['html'] }));
 
@@ -155,7 +173,7 @@ export function createWebServer(whatsapp: WhatsAppConnection | undefined, queue:
 <body><main class="admin"><h1>Conexão do bot</h1>
 <p class="status status-${status}">${{ conectado: `Conectado como +${whatsapp?.number ?? ''}`, 'aguardando-qr': 'Aguardando escanear o QR', conectando: 'Conectando…', desligado: 'Bot desligado' }[status]}</p>
 ${qr ? `<img class="qr" src="${qr}" alt="QR code para conectar o WhatsApp"><p>No celular: WhatsApp › <b>Aparelhos conectados</b> › <b>Conectar aparelho</b>.</p>` : ''}
-<p><a href="/">← voltar ao site</a></p></main></body></html>`);
+${publicSite ? '<p><a href="/">← voltar ao site</a></p>' : ''}</main></body></html>`);
   });
 
   // Erros do multer (arquivo grande demais etc.).
