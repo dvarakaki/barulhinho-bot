@@ -3,7 +3,9 @@
  * O número conectado funciona como um "aparelho conectado" (igual ao WhatsApp Web).
  */
 import { mkdir, rm } from 'node:fs/promises';
-import makeWASocket, { DisconnectReason, useMultiFileAuthState, type WAMessage, type WASocket } from 'baileys';
+import makeWASocket, {
+  DisconnectReason, fetchLatestWaWebVersion, useMultiFileAuthState, type WAMessage, type WASocket, type WAVersion,
+} from 'baileys';
 import pino from 'pino';
 import qrcodeTerminal from 'qrcode-terminal';
 
@@ -37,15 +39,56 @@ export class WhatsAppConnection {
     this.handlers.push(handler);
   }
 
+  /**
+   * Versão atual do WhatsApp Web. A que vem embutida no Baileys fica velha e o
+   * WhatsApp passa a recusar a conexão (código 405). Se a busca falhar, usa a embutida.
+   */
+  private async waWebVersion(): Promise<WAVersion | undefined> {
+    try {
+      const { version, error } = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10_000) });
+      if (!error) return version;
+    } catch { /* usa a embutida */ }
+    console.warn('[whatsapp] não consegui buscar a versão atual do WhatsApp Web; usando a embutida');
+    return undefined;
+  }
+
+  /**
+   * Depois de um tempo desligado, o WhatsApp guarda as mensagens pendentes e entrega em lotes.
+   * O Baileys pede só o primeiro lote (100) e segura todas as mensagens novas até a fila acabar,
+   * então com mais de 100 pendentes o bot ficava surdo. Aqui pedimos lotes até a fila esvaziar.
+   */
+  private drainOfflineQueue(socket: WASocket): void {
+    let timer: NodeJS.Timeout | undefined;
+    const stop = () => { clearInterval(timer); timer = undefined; };
+    socket.ws.on('CB:ib,,offline_preview', () => {
+      if (timer) return;
+      const startedAt = Date.now();
+      timer = setInterval(() => {
+        if (Date.now() - startedAt > 15 * 60_000) { stop(); return; }
+        socket.sendNode({ tag: 'ib', attrs: {}, content: [{ tag: 'offline_batch', attrs: { count: '100' } }] })
+          .catch(() => { /* a conexão caiu; o close para o timer */ });
+      }, 2000);
+    });
+    socket.ev.on('connection.update', ({ connection, receivedPendingNotifications }) => {
+      if (receivedPendingNotifications) {
+        if (timer) console.log('[whatsapp] mensagens pendentes recebidas');
+        stop();
+      }
+      if (connection === 'close') stop();
+    });
+  }
+
   async start(): Promise<void> {
     this.stopping = false;
     await mkdir(this.authDir, { recursive: true });
     const { state, saveCreds } = await useMultiFileAuthState(this.authDir);
     this.status = 'conectando';
-    const socket = makeWASocket({ auth: state, logger: this.logger, markOnlineOnConnect: false, syncFullHistory: false });
+    const version = await this.waWebVersion();
+    const socket = makeWASocket({ auth: state, version, logger: this.logger, markOnlineOnConnect: false, syncFullHistory: false });
     this.socket = socket;
 
     socket.ev.on('creds.update', () => { saveCreds().catch(error => console.error('[whatsapp] não salvei a sessão:', error)); });
+    this.drainOfflineQueue(socket);
 
     socket.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
       if (qr) {
